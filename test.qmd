@@ -114,7 +114,7 @@ total_pages_last_year <- df_books |>
 this_year <- year(today())
 last_year <- year(today())-1
 
-# This is our color pallete. 
+# This is our color palette. 
 "#FBEFF3"
 "#DD7596"
 "#CF1259"
@@ -392,11 +392,12 @@ ggsave(filename = "charts/bar.png",
 soup <- df_books3 |> 
   mutate(year = as.character(year(date))) |> 
   group_by(year) |> 
-  mutate(total_pages = sum(pages),
-         label = str_c(scales::label_comma()(total_pages), " pgs")) |> 
+  mutate(pages = ifelse(name == "Kingdom of Ash", pages *2, pages), # I read this twice, don't want to count the book twice for other stats, just pages, so I don't have it logged twice on Goodreads
+         total_pages = sum(pages),
+         label = str_c(scales::label_comma()(total_pages), " p.")) |> 
   distinct(year, total_pages, label) |> 
   ungroup() |> 
-  add_row(year = "2023", total_pages = 0, label = "0 pgs") # add 0 for context
+  add_row(year = "2023", total_pages = 0, label = "0 p.") # add 0 for context
 
 c <- ggplot(soup, aes(total_pages, factor(year))) +
   geom_col(fill = "#DD7596", width = 0.75) +  
