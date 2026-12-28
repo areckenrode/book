@@ -68,6 +68,8 @@ suppressWarnings(library(ggthemes))
 library(scales)
 library(janitor)
 library(ggforce)
+library(ggimage)
+
 
 goodreads_library_export <- read_csv(str_c("C:/Users/", Sys.getenv("USERNAME"), "/Desktop/Disco Time/book/raw data/goodreads_library_export.csv"))
 
@@ -79,8 +81,11 @@ soup <- goodreads_library_export |>
     
     # Fill in blanks if they're there in Dates
     original_publication_year = ifelse(is.na(original_publication_year), year_published, original_publication_year)) |> 
+  
+  arrange(date_read) |> # add book number which corresponds to the image file names
+  mutate(image_num = row_number()) |> 
 
-  select(name = title, author, date = date_read, pages = number_of_pages, year_published = original_publication_year)
+  select(name = title, author, date = date_read, pages = number_of_pages, year_published = original_publication_year, image_num)
   
   
 
@@ -359,8 +364,6 @@ ggsave(filename = "charts/bar.png",
        limitsize = FALSE)
 ```
 
-
-
 <!-- SET OF COLUMNS -->
 <!-- SET OF COLUMNS -->
 <!-- SET OF COLUMNS -->
@@ -501,4 +504,110 @@ ggsave(filename = "charts/heatmap.png",
 
 ::::
 
+
+
+## 2026 Year in Review
+
+```{r dripchart timeline 2026}
+#| echo: false
+
+
+x <- ggplot(df_books|>filter(year(date) == 2026), aes(x = date, xend = date, y = 0, yend = 1)) +
+  geom_hline(yintercept = 1, color = "#710A31", linewidth = 1) +   # Line at y = 1
+  geom_point(y = 1, color = "#DD7596", size = 4) +  # Dots for books
+  labs(x = NULL, y = NULL, title = "Timeline of books by date read") +
+  theme_minimal() +
+  theme(
+    axis.text.y = element_blank(),
+    axis.text.x = element_text(color = "#710A31", size = 12),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    plot.title = element_text(color = "#710A31", face = "italic"),
+    legend.position = "none") + #plot.background = element_rect(fill = '#EEF0FC', colour = '#EEF0FC')
+  scale_x_date(date_labels = "%b %Y") 
+  # geom_text(                                                       # Label for the last point
+  #   data = last_book, 
+  #   aes(label = name, y = 1), 
+  #   vjust = -1.5,
+  #   hjust = "right",
+  #   color = "#710A31", 
+  #   size = 3.75, 
+  #   fontface = "italic"
+  # ) 
+
+ggsave(filename = "charts/timeline2026.png",
+       plot = x, # last_plot()
+       width = 9,
+       height = 1.5,
+       dpi = "retina",
+       limitsize = FALSE)
+
+knitr::include_graphics("charts/timeline2026.png")
+```
+```{r year book covers}
+#| echo: false
+
+month_table <- df_books |>
+  filter(year(date) == 2026) |> 
+  mutate(
+    date_read = as.Date(date),
+    month = lubridate::month(date_read),
+    image = paste0("images/", image_num, ".jpg")
+  ) |>
+  filter(!is.na(date_read)) |>
+  arrange(date_read) |>
+  group_by(month) |>
+  mutate(book_position = (row_number() - 1) * 0.42) |>
+  ungroup()|>
+  mutate(month_position = (13 - month) * 1.4) # gives each month 40% more vertical separation
+
+max_books <- max(month_table |> count(month) |> pull(n), 1)
+
+x <- ggplot(month_table, aes(x = book_position, y = month_position, image = image)) +
+  geom_image(width = 0.2) +
+  scale_y_continuous(breaks = (12:1 |> (\(x) (13 - x) * 1.4)()), labels = month.name[12:1], limits = c(-0.7, 12.7 * 1.4)) +
+  scale_x_continuous(limits = c(-0.2, (max_books - 1) * 0.42 + 0.2), breaks = NULL, expand = expansion(mult = 0)) +
+  labs(title = "Books Read by Month", x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    plot.title = element_text(hjust = 0.5, size = 14)
+  )
+
+ggsave(filename = "charts/month_table2026.png",
+       plot = x, # last_plot()
+       width = 9,
+       height = 20,
+       dpi = "retina",
+       limitsize = FALSE)
+
+knitr::include_graphics("charts/month_table2026.png")
+```
+<!-- SET OF COLUMNS -->
+<!-- SET OF COLUMNS -->
+<!-- SET OF COLUMNS -->
+
+:::: {.columns}
+
+::: {.column width="25%"}
+<center>`r fa(name = "book-open", fill = "#710A31", height = "4em")`<br>
+<span style="color: #710A31;font-size: 200%;">`r total_books_this_year`</span><br>
+<span style="color: #710A31;font-size: 115%;"> Books Read <i>(`r this_year`)</i></span></center>
 :::
+
+::: {.column width="10%"}
+<!-- empty column to create gap -->
+:::
+
+
+::: {.column width="65%"}
+<!-- empty column to create gap -->
+:::
+
+::::
+
+
+::: 
+<!-- close panel tabset from very start -->
