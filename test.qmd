@@ -508,47 +508,70 @@ ggsave(filename = "charts/heatmap.png",
 
 ## 2026 Year in Review
 
-```{r dripchart timeline 2026}
+```{r num pages bar chart 2026}
 #| echo: false
 
+df_books3 <- df_books2 |>
+  filter(year(date) == 2026)
 
-x <- ggplot(df_books|>filter(year(date) == 2026), aes(x = date, xend = date, y = 0, yend = 1)) +
-  geom_hline(yintercept = 1, color = "#710A31", linewidth = 1) +   # Line at y = 1
-  geom_point(y = 1, color = "#DD7596", size = 4) +  # Dots for books
-  labs(x = NULL, y = NULL, title = "Timeline of books by date read") +
-  theme_minimal() +
+x_labels <- df_books3 |> filter(type == "plot_pages") |> pull(label)
+
+y <- ggplot(df_books3, aes(x = factor(name, levels = unique(name)), y = value)) +
+  geom_bar(
+    stat = "identity", position = position_stack(), fill = "#CF1259", width = 0.09) +
+  labs(x=NULL,y=NULL, title = "Number of pages read by book")+
+  theme_minimal()+
   theme(
-    axis.text.y = element_blank(),
-    axis.text.x = element_text(color = "#710A31", size = 12),
-    axis.ticks = element_blank(),
-    panel.grid = element_blank(),
-    plot.title = element_text(color = "#710A31", face = "italic"),
-    legend.position = "none") + #plot.background = element_rect(fill = '#EEF0FC', colour = '#EEF0FC')
-  scale_x_date(date_labels = "%b %Y") 
-  # geom_text(                                                       # Label for the last point
-  #   data = last_book, 
-  #   aes(label = name, y = 1), 
-  #   vjust = -1.5,
-  #   hjust = "right",
-  #   color = "#710A31", 
-  #   size = 3.75, 
-  #   fontface = "italic"
-  # ) 
+    text = element_text(size = 11),
+    axis.text.y = element_blank(), # Remove y-axis text
+    axis.text.x = element_text(color = "#710A31", vjust = 1.1),
+    axis.ticks = element_blank(),  # Remove axis ticks
+    panel.grid = element_blank(),   # Remove gridlines
+    panel.border = element_blank(),
+    plot.title = element_text(color = "#710A31", face = "italic")) +  
+  scale_y_continuous(limits = c(min(df_books3$value) - 20, max(df_books3$value) + 20)) +
+  scale_x_discrete(labels = x_labels)  # Custom x-axis labels
 
-ggsave(filename = "charts/timeline2026.png",
-       plot = x, # last_plot()
-       width = 9,
-       height = 1.5,
+ggsave(filename = "charts/pages2026.png",
+       plot = y, # last_plot()
+       width = 6,
+       height = 2,
        dpi = "retina",
        limitsize = FALSE)
 
-knitr::include_graphics("charts/timeline2026.png")
+#knitr::include_graphics("pages.png")
 ```
+
+<!-- SET OF COLUMNS -->
+<!-- SET OF COLUMNS -->
+<!-- SET OF COLUMNS -->
+
+:::: {.columns}
+
+::: {.column width="70%"}
+`r knitr::include_graphics("charts/pages2026.png")`
+:::
+
+
+
+
+::: {.column width="30%"}
+<center>`r fa(name = "ranking-star", fill = "#710A31", height = "4em")`<br>
+<span style="color: #710A31;font-size: 200%;">`r format(total_pages_this_year+984, big.mark = ",", scientific = FALSE)`</span><br>
+<span style="color: #710A31;font-size: 115%;"> Pages Read in `r total_books_this_year` books</span></center>
+:::
+
+::::
+
+
+
 ```{r year book covers}
 #| echo: false
 
+row_height <- 0.9
+
 month_table <- df_books |>
-  filter(year(date) == 2026) |> 
+  filter(year(date) == 2026) |>
   mutate(
     date_read = as.Date(date),
     month = lubridate::month(date_read),
@@ -557,57 +580,41 @@ month_table <- df_books |>
   filter(!is.na(date_read)) |>
   arrange(date_read) |>
   group_by(month) |>
-  mutate(book_position = (row_number() - 1) * 0.42) |>
-  ungroup()|>
-  mutate(month_position = (13 - month) * 1.4) # gives each month 40% more vertical separation
+  mutate(book_position = (row_number() - 1) * 0.35) |>
+  ungroup() |>
+  mutate(month_position = (13 - month) * row_height)
 
 max_books <- max(month_table |> count(month) |> pull(n), 1)
 
 x <- ggplot(month_table, aes(x = book_position, y = month_position, image = image)) +
-  geom_image(width = 0.2) +
-  scale_y_continuous(breaks = (12:1 |> (\(x) (13 - x) * 1.4)()), labels = month.name[12:1], limits = c(-0.7, 12.7 * 1.4)) +
-  scale_x_continuous(limits = c(-0.2, (max_books - 1) * 0.42 + 0.2), breaks = NULL, expand = expansion(mult = 0)) +
+  geom_image(size = 0.05) + # 0.05 is the default size
+  scale_y_continuous(breaks = (12:1) * row_height, 
+                     labels = month.abb[1:12], 
+                     limits = c(0.5 * row_height, 12.5 * row_height),
+                     expand = expansion(mult = 0)) + # must match month position * N
+  scale_x_continuous(breaks = NULL, 
+                     limits = c(-0.2, (max_books - 1) * 0.35 + 0.2), expand = expansion(mult = 0)) + # must not match book position *N
   labs(title = "Books Read by Month", x = NULL, y = NULL) +
   theme_minimal() +
   theme(
     axis.text.x = element_blank(),
+    axis.text.y = element_text(color = "#710A31", size = 18),
     axis.ticks = element_blank(),
     panel.grid = element_blank(),
-    plot.title = element_text(hjust = 0.5, size = 14)
+    plot.title = element_text(hjust = 0.5, size = 18, color = "#710A31", margin = margin(b = 0)),
+    plot.margin = margin(t = 2, r = 5.5, b = 5.5, l = 5.5)
   )
 
 ggsave(filename = "charts/month_table2026.png",
-       plot = x, # last_plot()
-       width = 9,
-       height = 20,
+       plot = x,
+       width = 6,
+       height = 14,
        dpi = "retina",
        limitsize = FALSE)
 
 knitr::include_graphics("charts/month_table2026.png")
+
 ```
-<!-- SET OF COLUMNS -->
-<!-- SET OF COLUMNS -->
-<!-- SET OF COLUMNS -->
-
-:::: {.columns}
-
-::: {.column width="25%"}
-<center>`r fa(name = "book-open", fill = "#710A31", height = "4em")`<br>
-<span style="color: #710A31;font-size: 200%;">`r total_books_this_year`</span><br>
-<span style="color: #710A31;font-size: 115%;"> Books Read <i>(`r this_year`)</i></span></center>
-:::
-
-::: {.column width="10%"}
-<!-- empty column to create gap -->
-:::
-
-
-::: {.column width="65%"}
-<!-- empty column to create gap -->
-:::
-
-::::
-
 
 ::: 
 <!-- close panel tabset from very start -->
